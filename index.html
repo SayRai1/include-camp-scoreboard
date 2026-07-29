@@ -17,8 +17,8 @@ body{
 }
 button{cursor:pointer;border:none;transition:all .2s;font-family:inherit}
 button:active{transform:scale(.97)}
-input{border:none;font-family:inherit}
-input:focus,button:focus{outline:2px solid rgba(255,217,61,.5);outline-offset:2px}
+input,textarea{border:none;font-family:inherit}
+input:focus,button:focus,textarea:focus{outline:2px solid rgba(255,217,61,.5);outline-offset:2px}
 ::-webkit-scrollbar{width:6px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px}
@@ -51,9 +51,75 @@ input:focus,button:focus{outline:2px solid rgba(255,217,61,.5);outline-offset:2p
 .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:1000;padding:12px 28px;border-radius:16px;color:#fff;font-weight:700;font-size:15px;animation:toastIn .3s ease-out;box-shadow:0 8px 32px rgba(0,0,0,.3)}
 .hidden{display:none!important}
 .hist-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+
+/* ==== NEW: connection / setup ==== */
+.overlay{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:20px 0;overflow-y:auto;background:linear-gradient(170deg,#0A1628 0%,#122040 40%,#1A1040 100%)}
+.setup-box{max-width:520px;width:100%;margin:auto 16px;padding:26px 22px;border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);text-align:center}
+.setup-box h2{font-size:20px;margin-bottom:8px;color:rgba(255,255,255,.88)}
+.setup-box p{font-size:13px;color:rgba(255,255,255,.45);line-height:1.65}
+.setup-box a{color:#FFD93D;font-weight:700}
+.setup-box ol{text-align:left;font-size:13px;color:rgba(255,255,255,.6);line-height:1.75;padding-left:20px;margin:16px 0}
+.setup-box ol li{margin-bottom:10px}
+.setup-box ol b{color:#fff}
+.setup-box ol i{color:#5ABF5A;font-style:normal}
+.setup-box code{display:block;text-align:left;font-size:11px;background:rgba(0,0,0,.35);padding:10px 12px;border-radius:10px;color:#FFD93D;overflow-x:auto;white-space:pre;margin:8px 0;line-height:1.5}
+.setup-box textarea{width:100%;min-height:130px;padding:12px 14px;border-radius:14px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.3);color:#fff;border:1px solid rgba(255,255,255,.1);resize:vertical;margin-bottom:10px;line-height:1.5}
+.setup-box textarea::placeholder{color:rgba(255,255,255,.2)}
+.live-dot{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 12px;border-radius:20px;background:rgba(90,191,90,.1);border:1px solid rgba(90,191,90,.2)}
+.live-dot span.d{width:6px;height:6px;border-radius:50%;background:#5ABF5A;animation:pulse 1.6s infinite}
+.live-dot span.t{font-size:11px;color:#5ABF5A;font-weight:700;letter-spacing:.5px}
+.live-dot.off{background:rgba(232,69,60,.1);border-color:rgba(232,69,60,.2)}
+.live-dot.off span.d{background:#E8453C}
+.live-dot.off span.t{color:#E8453C}
 </style>
 </head>
 <body>
+
+<!-- ===== Loading overlay ===== -->
+<div id="loadingScreen" class="overlay">
+  <div style="text-align:center">
+    <div style="font-size:48px;margin-bottom:10px">🔮</div>
+    <div style="color:#FFD93D;font-size:18px;font-weight:700;animation:pulse 1.4s infinite">กำลังเชื่อมต่อ...</div>
+  </div>
+</div>
+
+<!-- ===== Setup overlay (แสดงเมื่อยังไม่ได้ตั้งค่า Firebase) ===== -->
+<div id="setupScreen" class="overlay hidden">
+  <div class="setup-box">
+    <div style="font-size:42px;margin-bottom:6px">🔥</div>
+    <h2>ตั้งค่าที่เก็บข้อมูล (ทำครั้งเดียว)</h2>
+    <p>ใช้ Firebase เป็นที่เก็บคะแนนกลาง ฟรี 100%<br>ทุกคนจะเห็นคะแนนตรงกันแบบเรียลไทม์</p>
+    <ol>
+      <li>เปิด <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> → <b>Create a project</b> → ตั้งชื่อ (เช่น <i>include-camp-10</i>) → ปิด Analytics ได้ → Create</li>
+      <li>เมนูซ้าย <b>Build → Firestore Database</b> → <b>Create database</b> → location <b>asia-southeast1</b> → <b>Start in test mode</b> → Enable</li>
+      <li>แท็บ <b>Rules</b> → วางโค้ดนี้ → <b>Publish</b>:
+        <code>rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /camp/data {
+      allow read, write: if true;
+    }
+  }
+}</code>
+      </li>
+      <li>⚙️ <b>Project settings</b> → <b>Your apps</b> → ไอคอน <b>&lt;/&gt;</b> (Web) → ตั้งชื่อ → <b>Register app</b></li>
+      <li>คัดลอกก้อน <b>firebaseConfig</b> มาวางข้างล่าง 👇</li>
+    </ol>
+    <textarea id="configPaste" placeholder='วาง firebaseConfig ตรงนี้ เช่น:
+
+const firebaseConfig = {
+  apiKey: "AIza....",
+  authDomain: "xxx.firebaseapp.com",
+  projectId: "xxx",
+  storageBucket: "xxx.appspot.com",
+  messagingSenderId: "123456",
+  appId: "1:123:web:abc"
+};'></textarea>
+    <div id="configError" class="hidden" style="color:#E8453C;font-size:12px;font-weight:600;margin-bottom:8px"></div>
+    <button onclick="applyPastedConfig()" style="width:100%;padding:14px;border-radius:14px;font-size:15px;font-weight:800;background:linear-gradient(135deg,#FFD93D,#FF9F43);color:#1A1040">🚀 เชื่อมต่อ</button>
+    <p style="font-size:11px;margin-top:10px;color:rgba(255,255,255,.3)">config จะถูกจำไว้ในเครื่องนี้ · ถ้าอยากให้ทุกคนใช้ได้ทันที ให้ใส่ใน <b style="color:rgba(255,255,255,.5)">FIREBASE_CONFIG</b> ในไฟล์ก่อน deploy</p>
+  </div>
+</div>
 
 <!-- Toast -->
 <div id="toast" class="toast hidden"></div>
@@ -68,6 +134,7 @@ input:focus,button:focus{outline:2px solid rgba(255,217,61,.5);outline-offset:2p
     <div style="font-size:13px;color:rgba(255,255,255,.4);letter-spacing:4px;text-transform:uppercase;font-weight:700;margin-bottom:4px">INClude Camp 10</div>
     <h1 style="font-size:clamp(26px,6vw,42px);font-weight:900;letter-spacing:1px;background:linear-gradient(135deg,#FFD93D,#FF9F43,#E8453C,#5B9BD5,#5ABF5A);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.2">🔮 ลูกแก้วความทรงจำ</h1>
     <div style="font-size:13px;color:rgba(255,255,255,.35);margin-top:4px;font-weight:600">Memory Orbs Scoreboard</div>
+    <div class="live-dot" id="liveDot"><span class="d"></span><span class="t">LIVE</span></div>
   </div>
 
   <!-- Hidden banner -->
@@ -152,13 +219,32 @@ input:focus,button:focus{outline:2px solid rgba(255,217,61,.5);outline-offset:2p
       </div>
       <button onclick="resetAllScores()" style="width:100%;padding:12px;border-radius:14px;font-size:14px;font-weight:700;background:rgba(232,69,60,.1);color:#E8453C;border:1px solid rgba(232,69,60,.2)">🗑️ รีเซ็ตคะแนนทั้งหมด</button>
       <button onclick="logout()" style="width:100%;padding:12px;border-radius:14px;font-size:14px;font-weight:700;background:rgba(255,255,255,.04);color:rgba(255,255,255,.4);margin-top:8px;border:none">🚪 ออกจากระบบ</button>
+      <div id="fbStatus" style="font-size:10px;color:rgba(255,255,255,.22);text-align:center;margin-top:10px"></div>
     </div>
   </div>
 </div>
 
+<!-- ===== Firebase SDK ===== -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
 <script>
+// ╔══════════════════════════════════════════════════════════╗
+// ║  🔧 ใส่ Firebase Config ของคุณตรงนี้                      ║
+// ║  ได้จาก: Firebase Console → Project Settings → Web App   ║
+// ║  (ถ้าเว้นว่างไว้ เว็บจะขึ้นหน้าตั้งค่าให้วางแทน)              ║
+// ╚══════════════════════════════════════════════════════════╝
+const FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+
 // ===== DATA =====
-const STORAGE_KEY = 'include-camp-10-scores';
+const CFG_KEY = 'include-camp-fb-config';
 const DEFAULT_TEAMS = [
   {id:'joy',name:'Joy',nameTh:'ความสุข',emoji:'😊',color:'#FFD93D',glow:'rgba(255,217,61,0.6)',dark:'#B8960A'},
   {id:'sadness',name:'Sadness',nameTh:'ความเศร้า',emoji:'😢',color:'#5B9BD5',glow:'rgba(91,155,213,0.6)',dark:'#2E5F8A'},
@@ -166,11 +252,14 @@ const DEFAULT_TEAMS = [
   {id:'disgust',name:'Disgust',nameTh:'ความรังเกียจ',emoji:'🥦',color:'#5ABF5A',glow:'rgba(90,191,90,0.6)',dark:'#2D6B2D'},
 ];
 
+let db = null;
+let docRef = null;
 let data = null;
 let isAdmin = false;
 let selectedTeam = null;
 let historyOpen = false;
 let settingsOpen = false;
+let currentView = 'scoreboard';
 
 function defaultData(){
   return {
@@ -181,30 +270,129 @@ function defaultData(){
   };
 }
 
-function loadData(){
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if(raw){
-      const parsed = JSON.parse(raw);
-      data = {...defaultData(), ...parsed};
-      const ids = data.teams.map(t=>t.id);
-      DEFAULT_TEAMS.forEach(dt=>{
-        if(!ids.includes(dt.id)) data.teams.push({...dt,score:0});
-      });
-    } else {
-      data = defaultData();
+// ===== CONFIG =====
+function getConfig(){
+  if(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) return FIREBASE_CONFIG;
+  try{
+    const saved = localStorage.getItem(CFG_KEY);
+    if(saved){
+      const c = JSON.parse(saved);
+      if(c.apiKey && c.projectId) return c;
     }
-  } catch(e){
-    data = defaultData();
+  }catch(e){}
+  return null;
+}
+
+function parsePastedConfig(txt){
+  try{ const o = JSON.parse(txt); if(o.apiKey && o.projectId) return o; }catch(e){}
+  const keys = ['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId','measurementId'];
+  const out = {};
+  keys.forEach(k=>{
+    const m = txt.match(new RegExp(k + '\\s*:\\s*[\'"`]([^\'"`]+)[\'"`]'));
+    if(m) out[k] = m[1];
+  });
+  return (out.apiKey && out.projectId) ? out : null;
+}
+
+function applyPastedConfig(){
+  const txt = document.getElementById('configPaste').value.trim();
+  const err = document.getElementById('configError');
+  if(!txt){ err.textContent='กรุณาวาง firebaseConfig ก่อน'; err.classList.remove('hidden'); return; }
+  const cfg = parsePastedConfig(txt);
+  if(!cfg){
+    err.textContent = 'อ่าน config ไม่ได้ — ต้องมี apiKey และ projectId ครบ ลองคัดลอกใหม่ทั้งก้อน';
+    err.classList.remove('hidden');
+    return;
+  }
+  err.classList.add('hidden');
+  try{ localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }catch(e){}
+  document.getElementById('setupScreen').classList.add('hidden');
+  document.getElementById('loadingScreen').classList.remove('hidden');
+  startFirebase(cfg);
+}
+
+function showSetup(msg){
+  document.getElementById('loadingScreen').classList.add('hidden');
+  document.getElementById('setupScreen').classList.remove('hidden');
+  if(msg){
+    const err = document.getElementById('configError');
+    err.textContent = msg;
+    err.classList.remove('hidden');
   }
 }
 
-function saveData(){
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }catch(e){}
+function setLive(on){
+  const el = document.getElementById('liveDot');
+  if(!el) return;
+  el.classList.toggle('off', !on);
+  el.querySelector('.t').textContent = on ? 'LIVE' : 'OFFLINE';
+}
+
+// ===== FIREBASE =====
+function startFirebase(cfg){
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(cfg);
+    db = firebase.firestore();
+    docRef = db.collection('camp').doc('data');
+    listenData();
+  }catch(e){
+    console.error('Firebase init error:', e);
+    try{ localStorage.removeItem(CFG_KEY); }catch(_){}
+    showSetup('เชื่อมต่อไม่สำเร็จ: ' + (e.message || 'ตรวจสอบ config อีกครั้ง'));
+  }
+}
+
+async function listenData(){
+  // สร้าง document เริ่มต้นถ้ายังไม่มี
+  try{
+    const snap = await docRef.get();
+    if(!snap.exists) await docRef.set(defaultData());
+  }catch(e){
+    console.error('Init error:', e);
+    if(e.code === 'permission-denied'){
+      showSetup('Firestore Rules ปิดอยู่ — ไปที่ Firestore → Rules แล้ววาง Rules ตามขั้นตอนที่ 3'); return;
+    }
+    if(e.code === 'unavailable' || e.code === 'failed-precondition'){
+      showSetup('ยังไม่ได้สร้าง Firestore Database — ทำตามขั้นตอนที่ 2'); return;
+    }
+  }
+
+  // ฟังการเปลี่ยนแปลงแบบเรียลไทม์ — ทุกคนเห็นพร้อมกัน
+  docRef.onSnapshot(snap=>{
+    data = snap.exists ? {...defaultData(), ...snap.data()} : defaultData();
+    if(!Array.isArray(data.teams) || !data.teams.length) data.teams = defaultData().teams;
+    if(!Array.isArray(data.history)) data.history = [];
+    // เติมทีมที่ขาด
+    const ids = data.teams.map(t=>t.id);
+    DEFAULT_TEAMS.forEach(dt=>{ if(!ids.includes(dt.id)) data.teams.push({...dt, score:0}); });
+
+    document.getElementById('loadingScreen').classList.add('hidden');
+    setLive(true);
+    const st = document.getElementById('fbStatus');
+    if(st) st.textContent = '🔥 เชื่อมต่อแล้ว · ' + ((getConfig()||{}).projectId || '-');
+
+    if(currentView === 'scoreboard') renderScoreboard();
+    if(currentView === 'admin') renderAdmin();
+  }, err=>{
+    console.error('Snapshot error:', err);
+    setLive(false);
+    let msg = 'เชื่อมต่อ Firestore ไม่ได้';
+    if(err.code === 'permission-denied') msg = 'Firestore Rules ปิดอยู่ — ไปที่ Firestore → Rules แล้ววาง Rules ตามขั้นตอนที่ 3';
+    else if(err.code === 'unavailable') msg = 'ยังไม่ได้เปิด Firestore Database — ทำตามขั้นตอนที่ 2';
+    if(!data) showSetup(msg);
+  });
+}
+
+// เขียนทั้ง document (ใช้กับ toggle / เปลี่ยนรหัส / reset)
+async function saveData(){
+  if(!docRef || !data) return;
+  try{ await docRef.set(data); }
+  catch(e){ console.error('Save error:', e); showToast('บันทึกไม่สำเร็จ ลองใหม่','error'); }
 }
 
 // ===== VIEWS =====
 function showView(name){
+  currentView = name;
   document.getElementById('viewScoreboard').classList.toggle('hidden', name!=='scoreboard');
   document.getElementById('viewLogin').classList.toggle('hidden', name!=='login');
   document.getElementById('viewAdmin').classList.toggle('hidden', name!=='admin');
@@ -227,7 +415,8 @@ let toastTimer = null;
 function showToast(msg, type='success'){
   const el = document.getElementById('toast');
   el.textContent = msg;
-  el.style.background = type==='success' ? 'rgba(90,191,90,.95)' : 'rgba(91,155,213,.95)';
+  const colors = {success:'rgba(90,191,90,.95)', info:'rgba(91,155,213,.95)', error:'rgba(232,69,60,.95)'};
+  el.style.background = colors[type] || colors.success;
   el.classList.remove('hidden');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(()=> el.classList.add('hidden'), 2500);
@@ -249,15 +438,13 @@ function createBgOrbs(){
 
 // ===== RENDER SCOREBOARD =====
 function renderScoreboard(){
+  if(!data) return;
   const sorted = [...data.teams].sort((a,b)=>b.score-a.score);
   const maxScore = Math.max(...data.teams.map(t=>t.score),1);
   const rankMap = {};
   sorted.forEach((t,i)=> rankMap[t.id]=i+1);
 
-  // Update admin button text
   document.getElementById('adminAccessBtn').innerHTML = isAdmin ? '🔑 เข้าแผงควบคุม' : '🔑 เข้าสู่ระบบพี่ค่าย';
-
-  // Hidden banner
   document.getElementById('hiddenBanner').classList.toggle('hidden', data.scoresVisible || isAdmin);
 
   // Orbs
@@ -271,7 +458,6 @@ function renderScoreboard(){
     const wrap = document.createElement('div');
     wrap.className = 'orb-wrap';
 
-    // Crown/medal
     if(rank<=3 && team.score>0 && data.scoresVisible){
       const medal = document.createElement('div');
       medal.style.cssText = `font-size:${rank===1?28:22}px;margin-bottom:-5px`;
@@ -279,7 +465,6 @@ function renderScoreboard(){
       wrap.appendChild(medal);
     }
 
-    // Orb
     const orb = document.createElement('div');
     orb.className = 'orb';
     orb.style.cssText = `width:${size}px;height:${size}px;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.7),${team.color} 50%,${team.dark} 100%);box-shadow:0 0 ${20+growFactor*40}px ${team.glow},0 0 ${40+growFactor*60}px ${team.glow},inset 0 -8px 20px rgba(0,0,0,.2);animation:float${team.id} 4s ease-in-out infinite`;
@@ -297,7 +482,6 @@ function renderScoreboard(){
     orb.appendChild(score);
     wrap.appendChild(orb);
 
-    // Label
     const label = document.createElement('div');
     label.style.textAlign = 'center';
     label.innerHTML = `<div style="font-size:15px;font-weight:800;color:${team.color};text-shadow:0 0 10px ${team.glow};letter-spacing:.5px">${team.nameTh}</div><div style="font-size:12px;color:rgba(255,255,255,.5);font-weight:600;text-transform:uppercase;letter-spacing:2px">${team.name}</div>`;
@@ -328,7 +512,7 @@ function renderScoreboard(){
 
 // ===== RENDER ADMIN =====
 function renderAdmin(){
-  // Toggle visibility button
+  if(!data) return;
   const vBtn = document.getElementById('toggleVisBtn');
   if(data.scoresVisible){
     vBtn.style.cssText = 'flex:1;padding:12px;border-radius:14px;font-size:14px;font-weight:700;background:rgba(232,69,60,.15);color:#E8453C;border:1px solid rgba(232,69,60,.3)';
@@ -338,7 +522,6 @@ function renderAdmin(){
     vBtn.textContent = '🔓 เปิดยอดคะแนน';
   }
 
-  // Mini scores
   const sorted = [...data.teams].sort((a,b)=>b.score-a.score);
   let miniHtml = '<div style="font-size:12px;font-weight:700;color:rgba(255,255,255,.35);letter-spacing:2px;margin-bottom:10px;text-transform:uppercase">คะแนนปัจจุบัน</div>';
   sorted.forEach(t=>{
@@ -350,7 +533,6 @@ function renderAdmin(){
   });
   document.getElementById('adminScoresMini').innerHTML = miniHtml;
 
-  // Team selector
   const sel = document.getElementById('teamSelector');
   sel.innerHTML = '';
   data.teams.forEach(t=>{
@@ -365,7 +547,6 @@ function renderAdmin(){
     sel.appendChild(btn);
   });
 
-  // Quick buttons
   const qc = document.getElementById('quickBtns');
   qc.innerHTML = '';
   [5,10,20,50,100,-5,-10].forEach(p=>{
@@ -377,16 +558,15 @@ function renderAdmin(){
     qc.appendChild(b);
   });
 
-  // History
   document.getElementById('histLabel').textContent = `📜 ประวัติการให้คะแนน (${data.history.length})`;
   renderHistory();
-
   updateAddBtn();
 }
 
 function updateAddBtn(){
   const pts = document.getElementById('pointsInput').value;
   const btn = document.getElementById('addScoreBtn');
+  if(!data) return;
   const team = data.teams.find(t=>t.id===selectedTeam);
   if(selectedTeam && pts){
     btn.style.cssText = `width:100%;padding:16px;border-radius:16px;font-size:16px;font-weight:800;background:linear-gradient(135deg,${team?.color||'#FFD93D'},${team?.dark||'#B8960A'});color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.3);box-shadow:0 4px 20px ${team?.glow||'transparent'};border:none`;
@@ -398,7 +578,7 @@ function updateAddBtn(){
 // ===== ACTIONS =====
 function handleLogin(){
   const pass = document.getElementById('loginPassInput').value;
-  if(pass === data.password){
+  if(data && pass === data.password){
     isAdmin = true;
     showView('admin');
   } else {
@@ -407,30 +587,45 @@ function handleLogin(){
   }
 }
 
-function handleAddScore(){
+// ใช้ transaction กันคะแนนหายเวลาพี่ค่ายหลายคนกดพร้อมกัน
+async function handleAddScore(){
   const pts = parseInt(document.getElementById('pointsInput').value, 10);
-  if(!selectedTeam || isNaN(pts)) return;
-  const team = data.teams.find(t=>t.id===selectedTeam);
-  if(!team) return;
-  team.score = Math.max(0, team.score + pts);
-  data.history.unshift({
-    teamId: selectedTeam,
-    teamName: team.nameTh,
-    amount: pts,
-    note: document.getElementById('noteInput').value || '-',
-    timestamp: new Date().toISOString()
-  });
-  if(data.history.length>200) data.history = data.history.slice(0,200);
-  saveData();
-  showToast(`${pts>0?'+':''}${pts} คะแนน → ${team.nameTh}`);
-  document.getElementById('pointsInput').value = '';
-  document.getElementById('noteInput').value = '';
-  renderAdmin();
+  if(!selectedTeam || isNaN(pts) || !docRef) return;
+  const noteVal = document.getElementById('noteInput').value || '-';
+  const teamId = selectedTeam;
+  const btn = document.getElementById('addScoreBtn');
+  btn.disabled = true;
+
+  try{
+    await db.runTransaction(async tx=>{
+      const snap = await tx.get(docRef);
+      const d = snap.exists ? {...defaultData(), ...snap.data()} : defaultData();
+      if(!Array.isArray(d.teams) || !d.teams.length) d.teams = defaultData().teams;
+      if(!Array.isArray(d.history)) d.history = [];
+      const tm = d.teams.find(t=>t.id===teamId);
+      if(!tm) throw new Error('ไม่พบทีมนี้');
+      tm.score = Math.max(0, (tm.score||0) + pts);
+      d.history = [{
+        teamId, teamName: tm.nameTh, amount: pts, note: noteVal,
+        timestamp: new Date().toISOString()
+      }, ...d.history].slice(0,200);
+      tx.set(docRef, d);
+    });
+    const t = DEFAULT_TEAMS.find(x=>x.id===teamId);
+    showToast(`${pts>0?'+':''}${pts} คะแนน → ${t?t.nameTh:''}`);
+    document.getElementById('pointsInput').value = '';
+    document.getElementById('noteInput').value = '';
+  }catch(e){
+    console.error('Add score error:', e);
+    showToast('บันทึกไม่สำเร็จ ลองใหม่','error');
+  }
+  btn.disabled = false;
 }
 
-function toggleVisibility(){
+async function toggleVisibility(){
+  if(!data) return;
   data.scoresVisible = !data.scoresVisible;
-  saveData();
+  await saveData();
   showToast(data.scoresVisible ? 'เปิดยอดคะแนนแล้ว' : 'ปิดยอดคะแนนแล้ว', 'info');
   renderAdmin();
 }
@@ -443,7 +638,7 @@ function toggleHistory(){
 
 function renderHistory(){
   const el = document.getElementById('historyList');
-  if(!data.history.length){
+  if(!data || !data.history.length){
     el.innerHTML = '<div style="color:rgba(255,255,255,.3);font-size:13px;text-align:center;padding:16px">ยังไม่มีประวัติ</div>';
     return;
   }
@@ -472,11 +667,11 @@ function toggleSettings(){
   document.getElementById('settingsArrow').textContent = settingsOpen ? '▲' : '▼';
 }
 
-function changePassword(){
+async function changePassword(){
   const np = document.getElementById('newPassInput').value;
-  if(np.length>=4){
+  if(np.length>=4 && data){
     data.password = np;
-    saveData();
+    await saveData();
     document.getElementById('newPassInput').value = '';
     settingsOpen = false;
     document.getElementById('settingsPanel').classList.add('hidden');
@@ -485,11 +680,12 @@ function changePassword(){
   }
 }
 
-function resetAllScores(){
+async function resetAllScores(){
+  if(!data) return;
   if(!confirm('⚠️ รีเซ็ตคะแนนทุกทีมเป็น 0 ? ลบประวัติทั้งหมด?')) return;
   data.teams.forEach(t=> t.score=0);
   data.history = [];
-  saveData();
+  await saveData();
   showToast('รีเซ็ตคะแนนทั้งหมดแล้ว','info');
   renderAdmin();
 }
@@ -514,9 +710,12 @@ document.getElementById('newPassInput').addEventListener('input', function(){
 });
 
 // ===== INIT =====
-loadData();
 createBgOrbs();
-renderScoreboard();
+(function(){
+  const cfg = getConfig();
+  if(!cfg){ showSetup(); return; }
+  startFirebase(cfg);
+})();
 </script>
 </body>
 </html>
